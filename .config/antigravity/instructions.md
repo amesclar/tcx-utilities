@@ -195,7 +195,7 @@ console scripts and has no service, no frontend and no container.
 
 ```bash
 ruff check . && ruff format --check .    # lint, security and formatting
-pytest --cov                             # tests, threshold in pyproject.toml
+pytest --cov                             # tests, threshold in .coveragerc
 pip-audit -r requirements-dev.txt        # toolchain audit, when the pins change
 python scripts/rules.py check            # this copy's rules are current
 ```
