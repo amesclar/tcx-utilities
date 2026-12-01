@@ -81,6 +81,13 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
   (SCRUM-429).
 + There is no runtime lockfile because there is no runtime dependency; `requirements-dev.txt` is the pin
   set that `pip-audit` audits (SCRUM-431).
++ The source is MIT: `LICENSE` at the root, and `pyproject.toml` declares `license = "MIT"` with
+  `license-files`, so the repository page and the built metadata both state the terms (SCRUM-437).
++ `CODEOWNERS` names the reviewer for the whole tree and, separately, for the vendored `.rules/`, so that
+  policy cannot be changed without its reviewer (SCRUM-437).
++ `CONTRIBUTING.md` states this repository's conventions — the ticket, the branch, the commit subject, the
+  pull request title and the required check — and links `AGENTS.md` instead of restating the rules
+  (SCRUM-437).
 
 # quality and security checks
 
