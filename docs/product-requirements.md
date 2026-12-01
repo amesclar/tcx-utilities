@@ -100,6 +100,11 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
 + One suppression exists: `ET.parse` carries `# noqa: S314` with its reason, because the files come from
   the caller's own disk and ElementTree resolves no external entity; adding `defusedxml` would be the
   package's first runtime dependency (SCRUM-428).
++ CodeQL analyses Python on every pull request into `develop` and `master`, on every push to them and
+  weekly, uploading to code scanning as the `Analyze (python)` check; secret scanning and push protection
+  are repository settings, which no file here can turn on (SCRUM-439).
++ Dependabot proposes the pip and the actions updates weekly against `develop`, grouped per ecosystem with
+  a major version on its own pull request and at most five open (SCRUM-439).
 
 # testing and documentation
 
