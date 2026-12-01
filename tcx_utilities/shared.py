@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-import xml.etree.ElementTree as ET
 
 TCX_NS = {"ns": "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"}
 DEFAULT_DATA_DIR = Path("data")
@@ -28,11 +29,7 @@ class TcxActivity:
 
     @property
     def heart_rate_samples(self) -> list[tuple[datetime, int]]:
-        return [
-            (tp.time, tp.heart_rate)
-            for tp in self.trackpoints
-            if tp.heart_rate is not None
-        ]
+        return [(tp.time, tp.heart_rate) for tp in self.trackpoints if tp.heart_rate is not None]
 
     @property
     def positions(self) -> list[tuple[datetime, float, float]]:
@@ -56,16 +53,14 @@ def parse_time(tstr: str) -> datetime:
 
 def load_tcx(file_path: str | Path) -> TcxActivity:
     path = Path(file_path)
-    tree = ET.parse(path)
+    tree = ET.parse(path)  # noqa: S314 - files come from the caller's own disk; ElementTree resolves no external entities
     root = tree.getroot()
 
     activity_time = None
     id_el = root.find(".//ns:Id", TCX_NS)
     if id_el is not None and id_el.text:
-        try:
+        with contextlib.suppress(ValueError):
             activity_time = parse_time(id_el.text)
-        except ValueError:
-            pass
 
     trackpoints: list[Trackpoint] = []
     for tp in root.findall(".//ns:Trackpoint", TCX_NS):
@@ -77,10 +72,8 @@ def load_tcx(file_path: str | Path) -> TcxActivity:
         heart_rate = None
         hr_el = tp.find(".//ns:HeartRateBpm/ns:Value", TCX_NS)
         if hr_el is not None and hr_el.text:
-            try:
+            with contextlib.suppress(ValueError):
                 heart_rate = int(hr_el.text)
-            except ValueError:
-                pass
 
         latitude = longitude = None
         pos_el = tp.find("ns:Position", TCX_NS)
@@ -94,9 +87,7 @@ def load_tcx(file_path: str | Path) -> TcxActivity:
                 except ValueError:
                     latitude = longitude = None
 
-        trackpoints.append(
-            Trackpoint(time=t, heart_rate=heart_rate, latitude=latitude, longitude=longitude)
-        )
+        trackpoints.append(Trackpoint(time=t, heart_rate=heart_rate, latitude=latitude, longitude=longitude))
 
     return TcxActivity(path=path, activity_time=activity_time, trackpoints=tuple(trackpoints))
 

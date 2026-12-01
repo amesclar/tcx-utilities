@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import math
+from datetime import datetime
 
 from tcx_utilities.shared import (
     TcxActivity,
@@ -43,7 +43,7 @@ def haversine_distance_ft(lat1: float, lon1: float, lat2: float, lon2: float) ->
 
 
 def format_elapsed_time(seconds: float) -> str:
-    total_sec = max(0, int(round(seconds)))
+    total_sec = max(0, round(seconds))
     hours = total_sec // 3600
     minutes = (total_sec % 3600) // 60
     sec = total_sec % 60
@@ -135,9 +135,7 @@ def print_reference_table() -> None:
 def print_location_table(location_results: list[dict]) -> None:
     print("Where\tWhen\tLat\tLong\tPosition Difference (ft)")
     for row in location_results:
-        print(
-            f"{row['where']}\t{row['when']}\t{row['lat']:.6f}\t{row['long']:.6f}\t{row['diff_ft']:.1f}"
-        )
+        print(f"{row['where']}\t{row['when']}\t{row['lat']:.6f}\t{row['long']:.6f}\t{row['diff_ft']:.1f}")
 
 
 def _activity_sort_time(activity: TcxActivity, start_time: datetime | None) -> datetime | None:
@@ -150,9 +148,7 @@ def _activity_sort_time(activity: TcxActivity, start_time: datetime | None) -> d
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Estimate loop waypoint times from TCX GPS tracks"
-    )
+    parser = argparse.ArgumentParser(description="Estimate loop waypoint times from TCX GPS tracks")
     return add_common_arguments(parser)
 
 

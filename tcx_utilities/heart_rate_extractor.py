@@ -53,18 +53,12 @@ def format_heart_rate_line(summary: HeartRateSummary) -> str:
     name = summary.path.name
     if summary.max_hr is None or summary.avg_hr is None:
         return f"{name}: No heart rate data found"
-    time_str = (
-        summary.max_time.isoformat()
-        if isinstance(summary.max_time, datetime)
-        else str(summary.max_time)
-    )
+    time_str = summary.max_time.isoformat() if isinstance(summary.max_time, datetime) else str(summary.max_time)
     return f"{name}: Max HR = {summary.max_hr} (at {time_str}), Avg HR = {summary.avg_hr:.1f}"
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Extract max and average heart rate from TCX files"
-    )
+    parser = argparse.ArgumentParser(description="Extract max and average heart rate from TCX files")
     return add_common_arguments(parser)
 
 
