@@ -5,6 +5,9 @@ a list of trackpoints, each carrying a timestamp and — depending on the device
 rate and a GPS position. These tools read that file and print a summary. They never write to it and never
 send it anywhere.
 
+The requirements record — what the tools are for, what they accept, what they deliberately do not do —
+lives in [docs/](docs/README.md), whose index lists every page.
+
 The package is standard library only: Python 3.10 or newer is the only requirement, and installing it
 adds no dependency.
 
@@ -91,6 +94,7 @@ is written.
 
 - `tcx_utilities/` — the modules; `shared.py` holds the TCX parsing and the CLI arguments both tools use.
 - `tests/` — pytest tests that build their TCX fixtures in a temporary directory.
+- `docs/` — the index and the requirements record.
 - `.rules/` — the vendored rule layers and the profile that explains this repository's gates. The files
   generated from them are the ones an agent reads; edit the layers, never the generated files.
 
