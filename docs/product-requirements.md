@@ -99,7 +99,7 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
 `pytest --cov` runs the suite and enforces the coverage floor; the tests build their own TCX fixtures in a
 temporary directory and touch no network and no `data/` directory (SCRUM-431).
 
-+ At 0.1.0 the suite is 55 tests over the three modules and both wrappers at 97% branch coverage against
++ At 0.1.0 the suite is 60 tests over the three modules, both wrappers and the docs at 97% branch coverage against
   the 80 floor (SCRUM-436).
 + The rules are generated from `.rules/` by `scripts/rules.py`; `AGENTS.md` is the rendered copy and the
   rules are not restated in `docs/` (SCRUM-427).
