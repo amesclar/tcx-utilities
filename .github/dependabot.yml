@@ -9,7 +9,8 @@ version: 2
 updates:
   - package-ecosystem: pip
     # There is no runtime manifest and there must not be an empty one: the pip ecosystem reads
-    # requirements-dev.txt, the compiled pin set, and its requirements-dev.in source (SCRUM-440).
+    # requirements-dev.txt, the compiled pin set, and its requirements-dev.in source (SCRUM-440). The
+    # lock's header names pip-compile, so a bump arrives as the .in edit plus the regenerated .txt.
     directory: /
     schedule:
       interval: weekly

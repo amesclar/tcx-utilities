@@ -27,6 +27,7 @@ from `develop`, at a release.
 python scripts/rules.py check            # the generated rule files match .rules/
 ruff check . && ruff format --check .    # lint, security and formatting
 pytest --cov                             # tests, with the coverage floor in .coveragerc
+pip-audit -r requirements-dev.txt        # an advisory in a development tool fails the check
 ```
 
 Run the same commands locally before you push; nothing merges on a red check, and no change makes a check

@@ -81,6 +81,13 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
   (SCRUM-429).
 + There is no runtime lockfile because there is no runtime dependency; `requirements-dev.txt` is the pin
   set that `pip-audit` audits (SCRUM-431).
++ The development toolchain is pinned through one source: `requirements-dev.in` names the tools and
+  `requirements-dev.txt` is the `==` lock compiled from it with pip-compile, recompiled rather than hand
+  edited, and `tests/test_requirements.py` fails when the two disagree or a line loses its pin
+  (SCRUM-440).
++ There is deliberately no `requirements.txt`: an empty runtime manifest would invite an install command
+  that does nothing and an ecosystem watcher that can never act, so the decision is written in
+  `.rules/local/dependencies.md` instead (SCRUM-440).
 + The source is MIT: `LICENSE` at the root, and `pyproject.toml` declares `license = "MIT"` with
   `license-files`, so the repository page and the built metadata both state the terms (SCRUM-437).
 + `CODEOWNERS` names the reviewer for the whole tree and, separately, for the vendored `.rules/`, so that
@@ -105,6 +112,8 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
   are repository settings, which no file here can turn on (SCRUM-439).
 + Dependabot proposes the pip and the actions updates weekly against `develop`, grouped per ecosystem with
   a major version on its own pull request and at most five open (SCRUM-439).
++ `pip-audit -r requirements-dev.txt` is a step in `Rules and tests`, reading the same file Dependabot
+  updates, so an advisory in a development tool fails CI instead of ageing in a queue (SCRUM-440).
 
 # testing and documentation
 

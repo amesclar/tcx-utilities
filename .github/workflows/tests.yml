@@ -28,3 +28,5 @@ jobs:
           ruff format --check .
       - name: Tests and coverage
         run: pytest --cov --cov-report=term-missing
+      - name: Audit the pinned toolchain
+        run: pip-audit -r requirements-dev.txt
