@@ -1,0 +1,235 @@
+<!-- GENERATED FILE. Do not edit by hand. -->
+<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.1.0, stack python-cli, then group and local).
+     Change a rule there, then run: python scripts/rules.py render -->
+
+# Project rules for AI coding tools
+
+You must follow every rule below for every task, without waiting to be asked. Every agent tool this
+repository supports reads the same generated body.
+
+---
+<!-- from .rules/core/01-git.md -->
+
+<!-- rule: git -->
+# Git, tickets and branches
+
+Stack-blind: these hold whatever the language, the framework or the tracker. A repository fills the
+placeholders from `rules.json`; it does not rewrite them.
+
+- **A ticket first.** Every change — code, documentation, configuration and these rule files — has a
+  ticket in Jira. If it has none, create one with a story point estimate before you create the branch.
+- **"Create ticket to …" means plan, not do.** Create it with a thorough plan — scope, steps, decisions
+  needed, tests, acceptance criteria and an estimate — and put the same plan in your reply. Creating the
+  ticket, its links and its child tickets is allowed; questions about unclear scope go in the reply.
+- **Then wait for direction.** Do not implement, branch or change files for that ticket until the user
+  explicitly says to proceed (for example "implement SCRUM-123" or "go ahead").
+- **The ticket appears in the branch, the commit and the pull request.** The project key is
+  `SCRUM`.
+- **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
+  created from an up-to-date `develop`.
+- **Commit messages:** `SCRUM-123: <summary>` — the key, a colon, then what changed.
+- **Pull request titles:** `[SCRUM-123] <summary>`.
+- **Every change goes on a branch** and is merged through a pull request. Never commit directly to
+  `develop` or `master`, not even for a one-line or rules-only change. If you notice uncommitted
+  work on either branch, create the branch first and commit there.
+- **Nothing is complete until the required checks pass.** Merge only when every check branch protection
+  requires is green: Rules and tests. Do not use an administrator bypass; if a bypass seems necessary,
+  ask.
+- **Mark the ticket done when the checks pass,** before the merge. Skip a ticket that is already done,
+  and do not mark one done when the pull request only partly delivers it — comment why instead. If a check
+  fails afterwards or the pull request is closed unmerged, move the ticket back and say why.
+- **Record the merge hash.** Right after the merge, comment on the ticket:
+  `Merged PR #<n> into <target> as <short-hash>`, where the hash is the merge commit on the target branch,
+  not the branch commit.
+- **Delete the branch after its merge,** locally and on the remote, as part of completing the merge. Do
+  not wait to be asked. Verify first that it is fully merged (`git merge-base --is-ancestor`, then
+  `git branch -d`, never `-D`); if the check fails, report it and ask instead of forcing.
+- **Stacked pull requests:** retarget the dependent pull request to `develop` before deleting the branch
+  it was based on, or the merge closes it.
+- **Never delete** `develop` or `master`.
+- **Estimate every ticket** with Fibonacci story points (1, 2, 3, 5, 8, 13) when you create it, and
+  estimate a ticket you pick up that has none. Line count is an anchor, not the definition: weigh
+  complexity, uncertainty and work that is not code. Split anything above 8 points.
+- **Give the estimate a rationale:** one line at the end of the description,
+  `Estimate: <n> points. <why>.`
+- **Create an epic when a ticket is split** into two or more tickets and no existing epic covers the
+  work: unpointed, titled for the outcome, listing every child with its estimate, the scope boundary and
+  what is out of scope. Set the parent on every resulting ticket, the spike included; a `Relates` link
+  between the pieces does not replace it. A fitting epic wins — use it rather than making another, but do
+  not force pieces into an unrelated epic to avoid creating one.
+- **Dependencies are links, not prose.** When one ticket cannot start or finish before another, link them:
+  `Blocks` when one must be done first (the blocker points at the blocked ticket, which then "is blocked
+  by" it), `Relates` for loose or parallel connections. Hierarchy is the parent field, not a link.
+- **Check the blockers first.** When you pick up a ticket, read its "is blocked by" links; if a blocker
+  is not done, say so before starting and ask how to proceed.
+- **Say what you unblocked.** When you finish a ticket, name the tickets it blocked in your summary.
+
+---
+<!-- from .rules/core/02-tests.md -->
+
+<!-- rule: tests -->
+# Tests and gates
+
+The policy here is stack-blind. Which command runs is the stack profile's business: this file says
+"your gates", the profile says which command they are, and a stack is named in one place only.
+
+- **Tests ship with the change.** Create or update unit tests for every functional code change without
+  waiting to be asked.
+- **A task is complete only when the declared gates run and exit 0.** No gates, no completion: a
+  repository whose gate commands are unknown is not finished, whatever the code looks like.
+- **Run the same checks CI runs before you push.** The commands come from the stack profile
+  (`.rules/stack.md`), not from memory.
+- **Branch protection is the enforcement.** `develop` and `master` require the checks to pass;
+  do not push through them and do not use an administrator bypass without asking.
+- **Fix findings; do not hide them.** Never make a check pass by disabling it, lowering a coverage
+  threshold or adding a blanket suppression. A suppression needs a one-line reason next to it, in the
+  code or the config.
+- **Coverage thresholds ratchet up.** Each gate sits at the measured baseline rounded down, so it fails
+  on a drop instead of tolerating one: `80` for the backend gate and
+  `85` for the frontend gate. Raise a threshold with the release in which the baseline
+  rises above it; lower one only with a linked ticket that states why, and record the new numbers in
+  that release's notes.
+- **One source, generated files.** A value that appears in more than one file is generated from one
+  source, and a test fails when a generated file drifts. Do not edit a generated file by hand; change the
+  source and regenerate.
+- **A how-to is a skill, a what is a rule.** A reusable workflow (a skill, a runbook) explains how to do
+  something and stays tool-neutral; a rule says it must be done. Keep the two consistent, and never put
+  the same command in both places with different flags.
+- **A profile that names no gates cannot satisfy this rule,** and there is no profile that can excuse it.
+
+---
+<!-- from .rules/core/03-docs.md -->
+
+<!-- rule: docs -->
+# Documentation
+
+- **Documentation moves with the code.** Update the documentation in the same change, before or alongside
+  the code, never afterwards.
+- **The requirements record is live.** A capability that arrives, changes or leaves gets its requirement
+  written down in the project's requirements file, naming the ticket that did it. The section titles are
+  fixed by the repository's documentation rule: a new capability joins the matching group rather than
+  adding a group.
+- **Never complete a change of scope or of a technical dependency without the documentation for it.**
+- **The front page stays a front page.** The README says what the project is, shows it, maps its
+  architecture and links to the detail; longer material lives in `docs/`, whose index lists every page,
+  and every relative link and image path resolves. The repository's documentation rule names the pages
+  and the size limit.
+
+---
+<!-- from .rules/core/04-review.md -->
+
+<!-- rule: review -->
+# Release review
+
+What the periodic deep review is, when it runs and what it must leave behind. It is not a release gate:
+CI gates the release, the review produces tickets.
+
+- **Every release is reviewed automatically.** The gates already run the documented tests, the linters,
+  the dependency audits and the image scan; the review adds no blocking step to that list.
+- **The deep review runs on a cadence:** every minor release, and any patch that touches dependencies,
+  authentication or the content security policy. A handful of times a year.
+- **Never by version parity.** An even-numbered patch is not structurally different from an odd one, and
+  gating on parity would skip exactly the releases that change dependencies.
+- **Between releases,** dependency updates and a periodic audit pass cover drift; the deep review is
+  about structure, not advisories.
+- **Documentation:** the documentation tests are green, the front page is inside its size limit and names
+  only files that exist, every documentation page is still true, and nothing points at a file, route or
+  setting that has gone.
+- **Dependencies:** every audit is clean or every finding has a ticket; the dependency queue has been read
+  and anything stale was merged or closed with a reason.
+- **Maintainability on five axes.** *Size* — every source file under about 400 lines (list the
+  largest); *duplication* — a helper used twice is shared, not copied; *coupling* — a module's imports
+  stay inside its layer, and a service does not reach into the web layer; *coverage and tests* — the gates
+  are at or above the measured baseline and no test only asserts a mock; *churn* — the files changed most
+  often since the last minor are the ones worth splitting next.
+- **Security and configuration:** headers on every response, every exception still justified in a
+  comment, rate limits on the proxied endpoints, no secret in the repository or in a client bundle, and
+  the deployed service still reporting its configured keys.
+- **Record the outcome in one line, in the release notes,** and open every ticket it names before the
+  release is tagged:
+
+  ```
+  Review: YYYY-MM-DD — clean
+  Review: YYYY-MM-DD — follow-ups SCRUM-123, SCRUM-124
+  ```
+
+  A clean review says so; it never leaves the line out.
+- **Read the override list.** Once a quarter, read every override in `rules.json`; an override nobody can
+  explain any more is a rule waiting to be written upstream or dropped.
+
+---
+<!-- from .rules/core/05-release.md -->
+
+<!-- rule: release -->
+# Releases and versions
+
+- **One source for the version.** A `VERSION` file holds plain semver `MAJOR.MINOR.PATCH` with no `v`.
+  Nothing else is the version.
+- **Keep the manifests in sync with it** using the mechanism the stack profile names. A test fails when
+  they disagree, and the version is never hardcoded in code or markup: the build reads the file.
+- **Release notes for every release,** one file per version, covering features, fixes, performance and
+  rules, committed with the version bump. A release whose notes are missing is not a release.
+- **Tag from the release branch,** `v` plus the contents of `VERSION`, with the notes as the tag message.
+- **Dependency updates ride the next release.** They merge into `develop` like any other change, and
+  `develop` deploys nothing.
+- **A security fix may go straight to production:** cherry-pick the bump onto a
+  `fix/SCRUM-123-<description>` branch from `master`, open the pull request against
+  `master`, and cut a patch release so the image tag and the health endpoint stay traceable.
+- **Dependency updates are scheduled, grouped and reviewed:** a weekly bot opens pull requests against
+  `develop`, routine minor and patch bumps grouped per ecosystem, a major version on its own. The queue is
+  read at review time rather than left to age.
+- **Deploys are deliberate.** Nothing deploys `develop` automatically; a release is the only routine way
+  production changes. A deploy from anywhere else is asked for by name, and the repository's deployment
+  rule says where that is allowed.
+
+---
+<!-- from .rules/stack.md (python-cli) -->
+
+<!-- profile: python-cli -->
+# Stack profile: Python library with command-line entry points
+
+Supplies the commands the stack-blind rules leave to "your gates", for one Python package that ships
+console scripts and has no service, no frontend and no container.
+
+## Gates
+
+```bash
+ruff check . && ruff format --check .    # lint, security and formatting
+pytest --cov                             # tests, threshold in pyproject.toml
+pip-audit -r requirements-dev.txt        # toolchain audit, when the pins change
+python scripts/rules.py check            # this copy's rules are current
+```
+
+`python -m build` proves the package ships; run it before a release rather than on every change, and
+import the console-script entry points in a test so a renamed `main` fails the gate.
+
+## Tests
+
+- `pytest` over `tests/`, mirroring the package module by module.
+- Every test builds its own TCX fixture as text in a temporary directory. No test reads `data/`, the
+  author's own recordings, or the network.
+- A malformed or truncated TCX is a test, not an assumption: the extractors raise, and the test names
+  the error it expects.
+
+## Dependencies
+
+- This package has no runtime dependencies, so there is no runtime lockfile to audit.
+  `requirements-dev.txt` pins the toolchain and `pip-audit` audits the pinned tree.
+- Adding a runtime dependency means adding `requirements.txt` and auditing it in the same change.
+
+---
+<!-- from .rules/local/rules-toolchain.md -->
+
+# Rules toolchain
+
+- `scripts/rules.py` is vendored from wind-map verbatim and is never edited here. An upgrade is a pull
+  request of its own: `python scripts/rules.py sync vX.Y.Z` after the upstream tag lands.
+- The `.freebuff/rules.md` target uses the `rules` variant, not the `freebuff` one. The `freebuff` variant
+  always appends the "Workflow inventory for Freebuff" heading, and its content comes from an `inventory`
+  block this repository cannot fill: wind-map points its block at `.agents/skills` and `.kiro/hooks`, and
+  this repository has neither. Rendering it would promise an inventory and then list nothing, so the
+  target is generated without it. When one of those directories is adopted, switch the variant back and
+  add the block in the same change.
+- `stack` is `python-cli`, which `manifest.json` at v0.1.0 does not ship. `.rules/stack.md` is therefore
+  hand-written and `check` warns about it. The warning is expected until the profile lands upstream
+  (SCRUM-434) and this copy re-pins (SCRUM-441).

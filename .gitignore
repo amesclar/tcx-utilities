@@ -5,3 +5,12 @@
 # Optionally ignore generated Python bytecode
 __pycache__/
 *.pyc
+# Virtual environments and tool caches
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+# Packaging output
+build/
+dist/
+*.egg-info/
