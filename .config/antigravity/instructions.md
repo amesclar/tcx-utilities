@@ -302,9 +302,10 @@ The Python suite is this profile's backend gate; its threshold is `backend_cover
   this repository has neither. Rendering it would promise an inventory and then list nothing, so the
   target is generated without it. When one of those directories is adopted, switch the variant back and
   add the block in the same change.
-- `stack` is `python-cli`, which `manifest.json` at v0.1.0 does not ship. `.rules/stack.md` is therefore
-  hand-written and `check` warns about it. The warning is expected until the profile lands upstream
-  (SCRUM-434) and this copy re-pins (SCRUM-441).
+- `stack` is `python-cli`, which `manifest.json` ships from v0.2.0 on: `.rules/stack.md` is that profile,
+  synced and listed in `.rules/upstream.json` beside the core files, so `check` no longer warns about a
+  hand-written one (SCRUM-434, SCRUM-441). A gate or a sentence that is wrong belongs upstream in
+  `profiles/python-cli.md` and reaches this copy with the next `sync vX.Y.Z`, never as an edit here.
 
 ---
 <!-- from .rules/local/security.md -->
