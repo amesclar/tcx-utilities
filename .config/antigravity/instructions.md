@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.0, stack python-cli, then group and local).
+<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.1, stack python-cli, then group and local).
      Change a rule there, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
