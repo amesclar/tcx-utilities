@@ -122,6 +122,8 @@ temporary directory and touch no network and no `data/` directory (SCRUM-431).
 
 + At 0.1.0 the suite is 60 tests over the three modules, both wrappers and the docs at 97% branch coverage against
   the 80 floor (SCRUM-436).
++ The floor is 97 from SCRUM-487: the suite measures 97.22%, so a gate at 80 tolerated seventeen points of
+  regression, and the rules require it to sit at the measured baseline rounded down.
 + The rules are generated from `.rules/` by `scripts/rules.py`; `AGENTS.md` is the rendered copy and the
   rules are not restated in `docs/` (SCRUM-427).
 + This section and the index are checked by `pytest tests/test_docs.py`, which also fails on a relative

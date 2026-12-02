@@ -8,7 +8,7 @@
     "trunk": "develop",
     "release_branch": "master",
     "required_checks": "Rules and tests",
-    "backend_coverage": 80,
+    "backend_coverage": 97,
     "file_size": 400
   },
   "targets": [
