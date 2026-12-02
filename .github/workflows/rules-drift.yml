@@ -1,0 +1,68 @@
+# The pinned rules against the newest tag ai-rules has cut (SCRUM-484).
+#
+# A copy learns that upstream tagged a release only when somebody runs `sync`, and SCRUM-441 is the
+# evidence: v0.2.0 shipped and this repository stayed on v0.1.0 with nothing saying so. Weekly, because
+# a tag is not an emergency, and an issue rather than a failed build, because a scheduled red mark is
+# one nobody reads.
+name: Rules upstream drift
+
+on:
+  schedule:
+    - cron: "41 7 * * 1" # Mondays, a little after the weekly dependency pull requests
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    name: Compare the pinned rules with the newest tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the two versions
+        id: versions
+        run: |
+          set -euo pipefail
+          upstream="$(python3 -c 'import json; print(json.load(open(".rules/upstream.json"))["url"])')"
+          pinned="$(python3 -c 'import json; print(json.load(open(".rules/upstream.json"))["version"])')"
+          latest="$(git ls-remote --tags --refs --sort=-v:refname "$upstream" 'v*' | head -1 | sed 's#.*refs/tags/v##')"
+          echo "pinned=${pinned}" >> "$GITHUB_OUTPUT"
+          echo "latest=${latest}" >> "$GITHUB_OUTPUT"
+          if [ -z "$latest" ] || [ "$pinned" = "$latest" ]; then
+            echo "behind=false" >> "$GITHUB_OUTPUT"
+            echo "Pinned v${pinned}; nothing newer upstream."
+          else
+            echo "behind=true" >> "$GITHUB_OUTPUT"
+            echo "Pinned v${pinned}; upstream is at v${latest}."
+          fi
+      - name: Say so once
+        if: steps.versions.outputs.behind == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.versions.outputs.pinned }}
+          LATEST: ${{ steps.versions.outputs.latest }}
+        run: |
+          set -euo pipefail
+          body="$(printf '%s\n\n%s\n\n%s\n' \
+            "This repository pins the rules at \`v${PINNED}\`, and ai-rules has cut \`v${LATEST}\`." \
+            "\`python scripts/rules.py sync v${LATEST}\` on a ticket's branch closes the gap, and the pull request it opens is reviewed as a rule change." \
+            "This issue closes itself on the first run that finds the two level again.")"
+          existing="$(gh issue list --state open --search 'in:title "Rules upstream drift"' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Rules upstream drift: pinned v${PINNED}, upstream v${LATEST}" --body "$body"
+          fi
+      - name: Clear it when the copy has caught up
+        if: steps.versions.outputs.behind == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.versions.outputs.pinned }}
+        run: |
+          set -euo pipefail
+          existing="$(gh issue list --state open --search 'in:title "Rules upstream drift"' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Pinned v${PINNED}, which is the newest tag; closing itself."
+          fi
