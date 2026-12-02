@@ -250,6 +250,11 @@ The Python suite is this profile's backend gate; its threshold is `backend_cover
 - The job name is `Rules and tests`, which is what `rules.json` names as `required_checks`. Branch
   protection has to require that name verbatim on `develop` and `master`.
 - The check reads `.rules/` as committed and clones nothing; only `sync` reaches the network.
+- `Rules upstream drift` (SCRUM-484) runs weekly and on dispatch, comparing `.rules/upstream.json`'s
+  version with the newest `vX.Y.Z` tag ai-rules has cut. It leaves one issue rather than failing a
+  build, because a scheduled red mark is one nobody reads, and it closes that issue itself on the
+  first run that finds the two level. It reports the gap and never closes it: a sync is a rule
+  change and arrives as a pull request like any other.
 
 ---
 <!-- from .rules/local/dependencies.md -->
