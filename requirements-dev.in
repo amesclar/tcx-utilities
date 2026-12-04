@@ -1,0 +1,13 @@
+# The development and test toolchain, named unpinned: requirements-dev.txt is the compiled lock and the
+# only file that carries versions. Regenerate after editing this one:
+#
+#   pip install pip-tools
+#   pip-compile --annotation-style=line --output-file=requirements-dev.txt --strip-extras requirements-dev.in
+#
+# Compile with the Python the CI job uses (3.12), or the header and the resolved versions disagree with
+# it. Never edit requirements-dev.txt by hand: tests/test_requirements.py fails when the two differ.
+pytest
+pytest-cov
+ruff
+pip-tools
+pip-audit

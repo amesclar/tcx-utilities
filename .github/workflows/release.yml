@@ -1,0 +1,49 @@
+# The release tag, cut from the version the repository already declares (SCRUM-493).
+#
+# `master` is the release branch and `VERSION` is the version, so a merge that moves `VERSION` is the
+# release and one that leaves it alone leaves the tag alone; that is what makes this safe on every merge.
+# Nothing here invents a version, and a release whose notes are missing fails instead of shipping without
+# them.
+#
+# The identity is set here: a runner has none, and `git tag -a` refuses without one, which is how the
+# first run of the same workflow in ai-rules failed.
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Tag the declared version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version="$(tr -d '[:space:]' < VERSION)"
+          tag="v${version}"
+          notes="release-notes/$(printf '%s' "$version" | tr '.' '-').md"
+          echo "VERSION declares ${version}"
+          if [ ! -f "$notes" ]; then
+            echo "FAIL no release notes at ${notes} for ${version}"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/${tag}" > /dev/null; then
+            echo "${tag} already exists: the version has not moved since the last release."
+            exit 0
+          fi
+          git tag -a "${tag}" --file "$notes"
+          git push origin "refs/tags/${tag}"
+          gh release create "${tag}" --title "${tag}" --notes-file "$notes"

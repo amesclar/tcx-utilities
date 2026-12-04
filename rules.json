@@ -1,6 +1,6 @@
 {
   "upstream": "https://github.com/amesclar/ai-rules",
-  "ref": "v0.1.0",
+  "ref": "v0.2.1",
   "stack": "python-cli",
   "params": {
     "project_key": "SCRUM",
@@ -8,7 +8,7 @@
     "trunk": "develop",
     "release_branch": "master",
     "required_checks": "Rules and tests",
-    "backend_coverage": 80,
+    "backend_coverage": 97,
     "file_size": 400
   },
   "targets": [

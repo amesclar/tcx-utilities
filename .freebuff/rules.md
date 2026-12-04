@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.1.0, stack python-cli, then group and local).
+<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.1, stack python-cli, then group and local).
      Change a rule there, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
@@ -84,11 +84,13 @@ The policy here is stack-blind. Which command runs is the stack profile's busine
 - **Fix findings; do not hide them.** Never make a check pass by disabling it, lowering a coverage
   threshold or adding a blanket suppression. A suppression needs a one-line reason next to it, in the
   code or the config.
-- **Coverage thresholds ratchet up.** Each gate sits at the measured baseline rounded down, so it fails
-  on a drop instead of tolerating one: `80` for the backend gate and
-  `85` for the frontend gate. Raise a threshold with the release in which the baseline
-  rises above it; lower one only with a linked ticket that states why, and record the new numbers in
-  that release's notes.
+- **Coverage thresholds ratchet up.** Each coverage gate a profile declares in its `coverage-gates`
+  line sits at that gate's measured baseline rounded down, so it fails on a drop instead of tolerating
+  one. The threshold is that gate's own parameter in `rules.json` — `backend_coverage` for a declared
+  backend gate, `frontend_coverage` for a declared frontend gate — and a copy sets only the gates it
+  has: no frontend gate, no `frontend_coverage`, and no sentence here claiming one. Raise a threshold
+  with the release in which the baseline rises above it; lower one only with a linked ticket that
+  states why, and record the new numbers in that release's notes.
 - **One source, generated files.** A value that appears in more than one file is generated from one
   source, and a test fails when a generated file drifts. Do not edit a generated file by hand; change the
   source and regenerate.
@@ -186,36 +188,55 @@ CI gates the release, the review produces tickets.
 <!-- from .rules/stack.md (python-cli) -->
 
 <!-- profile: python-cli -->
-# Stack profile: Python library with command-line entry points
+<!-- coverage-gates: backend -->
+# Stack profile: Python command-line tool
 
-Supplies the commands the stack-blind rules leave to "your gates", for one Python package that ships
-console scripts and has no service, no frontend and no container.
+Supplies the commands the stack-blind rules leave to "your gates", for a Python package installed as a
+command-line tool: one distribution, a console script, and no service or container image.
 
 ## Gates
 
 ```bash
-ruff check . && ruff format --check .    # lint, security and formatting
-pytest --cov                             # tests, threshold in .coveragerc
-pip-audit -r requirements-dev.txt        # toolchain audit, when the pins change
-python scripts/rules.py check            # this copy's rules are current
+ruff check . && ruff format --check .   # lint, security and formatting
+pytest --cov                            # tests, threshold in .coveragerc
+python -m build && pip install dist/*.whl   # the wheel builds and installs
 ```
 
-`python -m build` proves the package ships; run it before a release rather than on every change, and
-import the console-script entry points in a test so a renamed `main` fails the gate.
+When the package has dependencies at all, add `pip-audit` over the installed environment. Run every
+command CI runs before you push.
+
+The Python suite is this profile's backend gate; its threshold is `backend_coverage` in `rules.json`.
+
+## Packaging
+
+- `pyproject.toml` is the single source of the package: metadata, the build backend, and a
+  `[project.scripts]` entry for every command the tool installs.
+- A console script is declared in `[project.scripts]`, never as a loose file in `scripts/`; the module it
+  names has a `main()` that returns an exit code.
+- `setuptools.build_meta` with `[tool.setuptools.packages.find]` keeps the import package and the
+  distribution name apart, so `python -m build` ships exactly the package the tests import.
+- Installing the built wheel into a fresh virtual environment and running the command is the build gate:
+  a tool with no image is proved by the artifact a user actually installs.
 
 ## Tests
 
-- `pytest` over `tests/`, mirroring the package module by module.
-- Every test builds its own TCX fixture as text in a temporary directory. No test reads `data/`, the
-  author's own recordings, or the network.
-- A malformed or truncated TCX is a test, not an assumption: the extractors raise, and the test names
-  the error it expects.
+- `pytest`, tests in `tests/`, mirroring the import package.
+- The coverage threshold lives in `.coveragerc` as `[report] fail_under`, so `pytest --cov` enforces it
+  with no flag anyone can drop from a command line.
+- Every console script gets a test that runs `main()` against a fixture input and asserts the exit code
+  and the output, not only the library function behind it.
+- Parsers and converters are tested with fixture files checked in beside the test, so a format change is
+  a diff and not a hand-built string.
 
 ## Dependencies
 
-- This package has no runtime dependencies, so there is no runtime lockfile to audit.
-  `requirements-dev.txt` pins the toolchain and `pip-audit` audits the pinned tree.
-- Adding a runtime dependency means adding `requirements.txt` and auditing it in the same change.
+- Standard library first: a tool that reads, formats or converts a file format carries no dependency for
+  what the standard library already does, and one that arrives is justified in the pull request.
+- Runtime dependencies are declared in `pyproject.toml` with a lower bound; `pytest`, `ruff` and the
+  build tooling go under `[project.optional-dependencies]` or a dev requirements file, never into the
+  runtime set.
+- `python -m pip install .` in a clean environment is the check that the declared set is complete: a
+  module imported but not declared fails there and nowhere else.
 
 ---
 <!-- from .rules/local/ci.md -->
@@ -229,6 +250,34 @@ import the console-script entry points in a test so a renamed `main` fails the g
 - The job name is `Rules and tests`, which is what `rules.json` names as `required_checks`. Branch
   protection has to require that name verbatim on `develop` and `master`.
 - The check reads `.rules/` as committed and clones nothing; only `sync` reaches the network.
+- `Rules upstream drift` (SCRUM-484) is scheduled weekly and takes a manual dispatch, and neither has
+  ever run: GitHub reads `schedule` and `workflow_dispatch` only from the default branch, which is
+  `master`, while the workflow landed on `develop`, so the Monday cron has never fired and a dispatch
+  is a 404 until a release carries the file across (SCRUM-488, SCRUM-494). Since SCRUM-486 it compares
+  content rather than versions: it digests the core files, the profile, the generator floor and the
+  parameter schema against the newest `vX.Y.Z` tag ai-rules has cut, so a tag that changed only the
+  release tooling leaves no issue — v0.2.1 changed no rule text and still cost a re-pin pull request
+  whose only content was the version stamp. It leaves one issue rather than failing a build, because
+  a scheduled red mark is one nobody reads, and it closes that issue itself on the first run that
+  finds the copy level. It reports the gap and never closes it: a sync is a rule
+  change and arrives as a pull request like any other.
+
+---
+<!-- from .rules/local/dependencies.md -->
+
+# Dependencies and pins
+
+- There is no `requirements.txt` and there must not be an empty one. The package has no runtime
+  dependency, so a runtime manifest would either be blank — inviting a `pip install -r requirements.txt`
+  that does nothing — or grow the first dependency without an audit (SCRUM-440). Adding one is a decision
+  with an entry in the requirements record, not a file dropped at the root.
+- `requirements-dev.in` names the development toolchain unpinned; `requirements-dev.txt` is the lock
+  compiled from it, `==` on every line, with the command in its header (SCRUM-440). Recompile with the
+  Python the CI job uses, which is 3.12, and commit both files in the same change.
+- `tests/test_requirements.py` is the drift gate: a hand edit to the lock that disagrees with its source,
+  a line without an `==` pin, or a runtime manifest appearing at the root fails it (SCRUM-440).
+- `pip-audit -r requirements-dev.txt` is a step in `Rules and tests`, over the same file Dependabot
+  updates, so an advisory in a development tool fails CI instead of ageing in a queue (SCRUM-440).
 
 ---
 <!-- from .rules/local/documentation.md -->
@@ -264,6 +313,31 @@ import the console-script entry points in a test so a renamed `main` fails the g
   this repository has neither. Rendering it would promise an inventory and then list nothing, so the
   target is generated without it. When one of those directories is adopted, switch the variant back and
   add the block in the same change.
-- `stack` is `python-cli`, which `manifest.json` at v0.1.0 does not ship. `.rules/stack.md` is therefore
-  hand-written and `check` warns about it. The warning is expected until the profile lands upstream
-  (SCRUM-434) and this copy re-pins (SCRUM-441).
+- `stack` is `python-cli`, which `manifest.json` ships from v0.2.0 on: `.rules/stack.md` is that profile,
+  synced and listed in `.rules/upstream.json` beside the core files, so `check` no longer warns about a
+  hand-written one (SCRUM-434, SCRUM-441). A gate or a sentence that is wrong belongs upstream in
+  `profiles/python-cli.md` and reaches this copy with the next `sync vX.Y.Z`, never as an edit here.
+
+---
+<!-- from .rules/local/security.md -->
+
+# Security and dependency automation
+
+- CodeQL analyses Python on every pull request into `develop` and `master`, on every push to them, and
+  weekly on a schedule, so a new query reaches this repository without a commit (SCRUM-439). The check it
+  produces is `Analyze (python)`, and branch protection requires it by that name beside
+  `Rules and tests`.
+- Secret scanning and push protection are repository settings, not files (SCRUM-439). GitHub enables both
+  by default for a public repository, so nothing here turns them on and no workflow can; they are
+  recorded here because a decision a reader cannot find is a decision nobody can review. If the
+  repository ever goes private, enable both by hand and update this line.
+- Dependabot opens weekly pull requests against `develop` for pip and for the actions pins (SCRUM-439).
+  The pip ecosystem reads `requirements-dev.txt`, the compiled pin set and its `requirements-dev.in`
+  source (SCRUM-440). There is no runtime manifest and there must not be an empty one, so the watch is
+  scoped to the development pins rather than invented for a runtime dependency the package does not have.
+- Routine minor and patch bumps are grouped per ecosystem, a major version gets its own pull request, and
+  at most five are open at once: a queue nobody reads is the same as no queue. Dependabot commits carry a
+  ticket key like every other commit here, and a pull request that is more than a bump gets retitled with
+  the ticket it serves.
+- The gates audit the pins, so a bot bump and an advisory are both caught: `pip-audit -r
+  requirements-dev.txt` reads the same file Dependabot updates (SCRUM-440).

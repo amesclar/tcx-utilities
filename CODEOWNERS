@@ -1,0 +1,12 @@
+# Who reviews what (SCRUM-437).
+#
+# ai-rules splits ownership by group because several groups copy it. This repository is one copy with one
+# maintainer, so every path resolves to the same account and the cross-group convention does not apply
+# yet. When it moves into an organisation, split these lines by group instead of keeping the catch-all:
+# `.rules/` is vendored policy, so it needs a reviewer from the group that publishes it as well as this
+# repository's own.
+#
+# GitHub reads the last matching pattern, so a specific line must come after the catch-all.
+
+*                               @amesclar
+/.rules/                        @amesclar

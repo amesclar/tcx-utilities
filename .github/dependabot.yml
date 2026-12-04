@@ -1,0 +1,37 @@
+# Dependency update pull requests (SCRUM-439, with the pip scope settled in SCRUM-440).
+#
+# Routine minor and patch bumps are grouped per ecosystem: one pull request a week instead of a dozen,
+# which is what leaves a queue unread. A major version stays on its own, because a breaking change
+# deserves its own review even when the checks are green. Every commit here carries a ticket key, so the
+# prefix is the ticket that set the automation up; retitle a pull request with the ticket it serves when
+# it is more than a bump.
+version: 2
+updates:
+  - package-ecosystem: pip
+    # There is no runtime manifest and there must not be an empty one: the pip ecosystem reads
+    # requirements-dev.txt, the compiled pin set, and its requirements-dev.in source (SCRUM-440). The
+    # lock's header names pip-compile, so a bump arrives as the .in edit plus the regenerated .txt.
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    commit-message:
+      prefix: "SCRUM-439"
+    open-pull-requests-limit: 5
+    groups:
+      pip-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: develop
+    commit-message:
+      prefix: "SCRUM-439"
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

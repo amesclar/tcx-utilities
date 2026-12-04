@@ -81,6 +81,20 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
   (SCRUM-429).
 + There is no runtime lockfile because there is no runtime dependency; `requirements-dev.txt` is the pin
   set that `pip-audit` audits (SCRUM-431).
++ The development toolchain is pinned through one source: `requirements-dev.in` names the tools and
+  `requirements-dev.txt` is the `==` lock compiled from it with pip-compile, recompiled rather than hand
+  edited, and `tests/test_requirements.py` fails when the two disagree or a line loses its pin
+  (SCRUM-440).
++ There is deliberately no `requirements.txt`: an empty runtime manifest would invite an install command
+  that does nothing and an ecosystem watcher that can never act, so the decision is written in
+  `.rules/local/dependencies.md` instead (SCRUM-440).
++ The source is MIT: `LICENSE` at the root, and `pyproject.toml` declares `license = "MIT"` with
+  `license-files`, so the repository page and the built metadata both state the terms (SCRUM-437).
++ `CODEOWNERS` names the reviewer for the whole tree and, separately, for the vendored `.rules/`, so that
+  policy cannot be changed without its reviewer (SCRUM-437).
++ `CONTRIBUTING.md` states this repository's conventions — the ticket, the branch, the commit subject, the
+  pull request title and the required check — and links `AGENTS.md` instead of restating the rules
+  (SCRUM-437).
 
 # quality and security checks
 
@@ -93,6 +107,13 @@ adds no dependency. `pip install -e .` is enough to put both console scripts on 
 + One suppression exists: `ET.parse` carries `# noqa: S314` with its reason, because the files come from
   the caller's own disk and ElementTree resolves no external entity; adding `defusedxml` would be the
   package's first runtime dependency (SCRUM-428).
++ CodeQL analyses Python on every pull request into `develop` and `master`, on every push to them and
+  weekly, uploading to code scanning as the `Analyze (python)` check; secret scanning and push protection
+  are repository settings, which no file here can turn on (SCRUM-439).
++ Dependabot proposes the pip and the actions updates weekly against `develop`, grouped per ecosystem with
+  a major version on its own pull request and at most five open (SCRUM-439).
++ `pip-audit -r requirements-dev.txt` is a step in `Rules and tests`, reading the same file Dependabot
+  updates, so an advisory in a development tool fails CI instead of ageing in a queue (SCRUM-440).
 
 # testing and documentation
 
@@ -101,6 +122,8 @@ temporary directory and touch no network and no `data/` directory (SCRUM-431).
 
 + At 0.1.0 the suite is 60 tests over the three modules, both wrappers and the docs at 97% branch coverage against
   the 80 floor (SCRUM-436).
++ The floor is 97 from SCRUM-487: the suite measures 97.22%, so a gate at 80 tolerated seventeen points of
+  regression, and the rules require it to sit at the measured baseline rounded down.
 + The rules are generated from `.rules/` by `scripts/rules.py`; `AGENTS.md` is the rendered copy and the
   rules are not restated in `docs/` (SCRUM-427).
 + This section and the index are checked by `pytest tests/test_docs.py`, which also fails on a relative
