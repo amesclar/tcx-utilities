@@ -1,5 +1,5 @@
 <!-- GENERATED FILE. Do not edit by hand. -->
-<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.1, stack python-cli, then group and local).
+<!-- Source of truth: the .rules/ layers (core at https://github.com/amesclar/ai-rules v0.2.4, stack python-cli, then group and local).
      Change a rule there, then run: python scripts/rules.py render -->
 
 # Project rules for AI coding tools
@@ -23,6 +23,14 @@ placeholders from `rules.json`; it does not rewrite them.
   ticket, its links and its child tickets is allowed; questions about unclear scope go in the reply.
 - **Then wait for direction.** Do not implement, branch or change files for that ticket until the user
   explicitly says to proceed (for example "implement SCRUM-123" or "go ahead").
+- **Name the owning repository in the tracker's system field.** A ticket carries the repository its change
+  lands in, in the field the tracker keeps for it (`System` in Jira), and the value is one the field
+  already offers. Read the field's options before the write: if the owning repository has no option,
+  stop, say which option is missing and which repository needs it, and leave the field unset. Do not
+  invent the option, create it, substitute a near match or fall back to a retired one; a person adds the
+  option in the tracker's field configuration first, and the value is set once it exists.
+- **The value comes from the ticket, not from the checkout.** The repository is the one that owns the code
+  the ticket changes; the repository the working copy happens to be is not evidence of it.
 - **The ticket appears in the branch, the commit and the pull request.** The project key is
   `SCRUM`.
 - **Branch naming:** `feature/SCRUM-123-<description>` or `fix/SCRUM-123-<description>`,
@@ -191,40 +199,59 @@ CI gates the release, the review produces tickets.
 <!-- coverage-gates: backend -->
 # Stack profile: Python command-line tool
 
-Supplies the commands the stack-blind rules leave to "your gates", for a Python package installed as a
-command-line tool: one distribution, a console script, and no service or container image.
+Supplies the commands the stack-blind rules leave to "your gates", for a Python command-line tool
+with no service and no container image. Two layouts are supported, and a copy is one of them.
+
+- **Packaged**: one distribution declared by `pyproject.toml`, installed as a console script.
+- **Single module**: one script at the repository root, run as `python3 <module>.py`, with
+  `requirements.in` compiled to `requirements.txt` for the runtime and a dev requirements pair for
+  the toolchain. There is no wheel and no console script to install.
 
 ## Gates
 
-```bash
-ruff check . && ruff format --check .   # lint, security and formatting
-pytest --cov                            # tests, threshold in .coveragerc
-python -m build && pip install dist/*.whl   # the wheel builds and installs
-```
+Both layouts run the same lint and test commands. Run `ruff check .` and then
+`ruff format --check .` for lint, security and formatting; run `pytest --cov` for the tests, whose
+threshold lives in `.coveragerc`.
 
-When the package has dependencies at all, add `pip-audit` over the installed environment. Run every
-command CI runs before you push.
+The build gate is where they differ.
+
+- Packaged: the wheel builds and installs, so the gate is a build followed by an install into a fresh
+  virtual environment and one run of the installed command.
+- Single module: there is no artifact to install, so the gate is the module run on a checked-in
+  fixture pair, for example `python3 <module>.py --dir tests/data`.
+
+When the tool has dependencies at all, add `pip-audit`: over the installed environment for the
+packaged layout, or against the compiled dev pins for the single-module layout. Run every command
+CI runs before you push.
 
 The Python suite is this profile's backend gate; its threshold is `backend_coverage` in `rules.json`.
 
 ## Packaging
 
-- `pyproject.toml` is the single source of the package: metadata, the build backend, and a
-  `[project.scripts]` entry for every command the tool installs.
-- A console script is declared in `[project.scripts]`, never as a loose file in `scripts/`; the module it
-  names has a `main()` that returns an exit code.
-- `setuptools.build_meta` with `[tool.setuptools.packages.find]` keeps the import package and the
-  distribution name apart, so `python -m build` ships exactly the package the tests import.
-- Installing the built wheel into a fresh virtual environment and running the command is the build gate:
-  a tool with no image is proved by the artifact a user actually installs.
+- **Packaged**: `pyproject.toml` is the single source of the package: metadata, the build backend, and
+  a `[project.scripts]` entry for every command the tool installs.
+- **Packaged**: a console script is declared in `[project.scripts]`, never as a loose file in
+  `scripts/`; the module it names has a `main()` that returns an exit code.
+- **Packaged**: `setuptools.build_meta` with `[tool.setuptools.packages.find]` keeps the import package
+  and the distribution name apart, so a build ships exactly the package the tests import.
+- **Single module**: the script stays at the root and takes its inputs as arguments. It needs no
+  `pyproject.toml`, and adding one only to satisfy this profile is not a gate.
+- **Single module**: `requirements.in` holds the direct runtime pins and `requirements.txt` is their
+  compiled lockfile; `requirements-dev.in` and `requirements-dev.txt` do the same for `pytest`, `ruff`,
+  `pip-tools` and `pytest-cov`. A hand edit to a compiled file is drift, and a test that recompiles the
+  pair is how that stays true.
+- Installing the built wheel into a fresh virtual environment and running the command is the packaged
+  build gate: a tool with no image is proved by the artifact a user actually installs. The
+  single-module gate is the module run on a fixture pair.
 
 ## Tests
 
-- `pytest`, tests in `tests/`, mirroring the import package.
+- `pytest`, tests in `tests/`, mirroring the import package or the module under test.
 - The coverage threshold lives in `.coveragerc` as `[report] fail_under`, so `pytest --cov` enforces it
   with no flag anyone can drop from a command line.
 - Every console script gets a test that runs `main()` against a fixture input and asserts the exit code
-  and the output, not only the library function behind it.
+  and the output, not only the library function behind it. A single-module tool gets the same test by
+  calling its `main()`.
 - Parsers and converters are tested with fixture files checked in beside the test, so a format change is
   a diff and not a hand-built string.
 
@@ -232,11 +259,16 @@ The Python suite is this profile's backend gate; its threshold is `backend_cover
 
 - Standard library first: a tool that reads, formats or converts a file format carries no dependency for
   what the standard library already does, and one that arrives is justified in the pull request.
-- Runtime dependencies are declared in `pyproject.toml` with a lower bound; `pytest`, `ruff` and the
-  build tooling go under `[project.optional-dependencies]` or a dev requirements file, never into the
-  runtime set.
-- `python -m pip install .` in a clean environment is the check that the declared set is complete: a
-  module imported but not declared fails there and nowhere else.
+- **Packaged**: runtime dependencies are declared in `pyproject.toml` with a lower bound; `pytest`,
+  `ruff` and the build tooling go under `[project.optional-dependencies]` or a dev requirements file,
+  never into the runtime set.
+- **Single module**: runtime dependencies are pinned in `requirements.in` and compiled into
+  `requirements.txt`; the toolchain goes in `requirements-dev.in` and `requirements-dev.txt`, and the
+  compiled runtime file must not carry a toolchain pin.
+- For the packaged layout, installing the project in a clean environment is the check that the declared
+  set is complete: a module imported but not declared fails there and nowhere else. For the
+  single-module layout, a clean virtual environment with the runtime pins installed and one run on a
+  fixture pair is the same check.
 
 ---
 <!-- from .rules/local/ci.md -->
